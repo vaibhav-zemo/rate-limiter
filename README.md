@@ -38,6 +38,4 @@ mvn compile
 
 - **Single-JVM scope vs. distributed rate limiting:** This implementation protects a single application instance where multiple threads share one `SlidingWindowRateLimiter`. If multiple service instances call the same sales channel concurrently, each instance would need a shared store (e.g., Redis Lua script / atomic sorted set) or its per-instance `N` divided across nodes.
 - **Memory footprint for very large `N`:** Preallocating `long[N]` uses `8 * N` bytes (~80 KB for `N = 10,000`), which is negligible for typical external API limits, but would be unsuitable if `N` were in the tens of millions (where a Sliding Window Counter or Token Bucket would use $O(1)$ memory).
-- **Per-channel instances:** The prompt describes per-channel limits alongside a single `allowRequest()` API. In production, a `ConcurrentHashMap<String, RateLimiter>` keyed by sales channel (`computeIfAbsent`) can manage one limiter per channel.
 - **Non-blocking rejection vs. waiting:** As specified, `allowRequest()` immediately returns `false` when the limit is reached rather than blocking/sleeping the calling thread.
-- **Fairness under heavy contention:** Uses a non-fair `ReentrantLock` for higher throughput; if strict FIFO thread ordering under contention were required, `new ReentrantLock(true)` could be used at a throughput cost.
